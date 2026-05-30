@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block title %}CO Showcase | NutriLens{% endblock %}
+
+{% block content %}
+<section class="card">
+    <h2>CO Coverage Showcase</h2>
+    <p class="muted">Each course outcome is mapped to working Python implementations with visible outputs.</p>
+</section>
+
+<section class="co-grid">
+    <article class="card co-card">
+        <h3>CO1: Problem Formulation</h3>
+        <p class="muted">State space, actions, transitions, goals, costs, constraints with traceable reasoning.</p>
+        <p><strong>Goal Reached:</strong> {{ report.CO1.goal_reached }}</p>
+        <ul class="co-list">
+            {% for step in report.CO1.trace %}
+                <li>{{ step.action }}: {{ step.from.calories }} kcal -> {{ step.to.calories }} kcal</li>
+            {% endfor %}
+        </ul>
+    </article>
+
+    <article class="card co-card">
+        <h3>CO2: Search Algorithms</h3>
+        <p class="muted">BFS, DFS, UCS, Greedy, A* with heuristic admissibility/consistency checks.</p>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Algorithm</th>
+                        <th>Path</th>
+                        <th>Cost</th>
+                        <th>Expanded</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for name, result in report.CO2.algorithm_results.items() %}
+                        <tr>
+                            <td>{{ name }}</td>
+                            <td>{{ result.path | join(' -> ') }}</td>
+                            <td>{{ result.cost }}</td>
+                            <td>{{ result.expanded }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <p><strong>Admissible:</strong> {{ report.CO2.heuristic_report.admissible }} | <strong>Consistent:</strong> {{ report.CO2.heuristic_report.consistent }}</p>
+    </article>
+
+    <article class="card co-card">
+        <h3>CO3: CSP Scheduling</h3>
+        <p class="muted">Backtracking + propagation + MRV/degree/LCV heuristics.</p>
+        <ul class="co-list">
+            {% for slot, person in report.CO3.solution.items() %}
+                <li>{{ slot }} -> {{ person }}</li>
+            {% endfor %}
+        </ul>
+        <p><strong>Nodes:</strong> {{ report.CO3.stats.nodes }} | <strong>Backtracks:</strong> {{ report.CO3.stats.backtracks }} | <strong>Quality:</strong> {{ report.CO3.solution_quality }}</p>
+    </article>
+
+    <article class="card co-card">
+        <h3>CO4: Sequential/Adversarial Decisions</h3>
+        <p class="muted">Minimax and Alpha-Beta along with utility-based policy selection.</p>
+        <p><strong>Minimax:</strong> {{ report.CO4.minimax.best_move }} (value {{ report.CO4.minimax.value }})</p>
+        <p><strong>Alpha-Beta:</strong> {{ report.CO4.alpha_beta.best_move }} (value {{ report.CO4.alpha_beta.value }})</p>
+        <p><strong>Pruning Gain:</strong> {{ report.CO4.alpha_beta.pruning_gain }}</p>
+        <p><strong>Policy:</strong> {{ report.CO4.utility_policy.selected_action }}</p>
+    </article>
+
+    <article class="card co-card">
+        <h3>CO5: Uncertainty Reasoning</h3>
+        <p class="muted">Bayesian network inference + sampling + Markov tracking.</p>
+        <p><strong>{{ report.CO5.bayesian_network_query.query }}</strong></p>
+        <p>Exact: {{ report.CO5.bayesian_network_query.exact_inference }} | Sampled: {{ report.CO5.bayesian_network_query.sampling_estimate }}</p>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Obs (Thirsty)</th>
+                        <th>Hydrated</th>
+                        <th>Dehydrated</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in report.CO5.markov_tracking %}
+                        <tr>
+                            <td>{{ row.obs_thirsty }}</td>
+                            <td>{{ row.hydrated }}</td>
+                            <td>{{ row.dehydrated }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </article>
+</section>
+{% endblock %}

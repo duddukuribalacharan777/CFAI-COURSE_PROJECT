@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}History | NutriLens{% endblock %}
+
+{% block content %}
+<section class="card">
+    <h2>Meal History</h2>
+    <p class="muted">Review, edit, or delete your logged meals.</p>
+
+    <div class="insight-grid history-insight-grid">
+        <div class="insight-box">
+            <p class="insight-label">CO2 History Efficiency Score</p>
+            <p class="insight-value">{{ co2_history_score }}%</p>
+        </div>
+        <div class="insight-box">
+            <p class="insight-label">CO3 Constraint Quality Score</p>
+            <p class="insight-value">{{ co3_history_quality.quality_score }}%</p>
+        </div>
+        <div class="insight-box">
+            <p class="insight-label">Constraint Breakdown</p>
+            <p class="insight-value">Qty realistic: {{ co3_history_quality.realistic_qty_rate }}%</p>
+            <p class="insight-value">Sugar safe: {{ co3_history_quality.sugar_safe_rate }}%</p>
+        </div>
+    </div>
+
+    {% if records %}
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Meal</th>
+                    <th>Food</th>
+                    <th>Qty (g)</th>
+                    <th>Calories</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in records %}
+                <tr>
+                    <td>{{ row.meal_date }}</td>
+                    <td>{{ row.meal_type }}</td>
+                    <td>{{ row.food_name }}</td>
+                    <td>{{ row.quantity }}</td>
+                    <td>{{ ((row.calories * row.quantity) / 100) | round(1) }}</td>
+                    <td class="actions">
+                        <a class="btn btn-small" href="{{ url_for('edit_meal', entry_id=row.id) }}">Edit</a>
+                        <form method="POST" action="{{ url_for('delete_meal', entry_id=row.id) }}" onsubmit="return confirm('Delete this meal?');">
+                            <button type="submit" class="btn btn-small btn-danger">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <p>No meal records yet. <a href="{{ url_for('log_meal') }}">Log your first meal.</a></p>
+    {% endif %}
+</section>
+{% endblock %}

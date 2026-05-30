@@ -1,0 +1,267 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard | NutriLens{% endblock %}
+
+{% block content %}
+<section class="card dashboard-hero">
+    <div class="row-between">
+        <div class="hero-copy">
+            <h2>Nutrition Dashboard</h2>
+            <p class="muted">Track your daily intake against personalized targets.</p>
+            <div class="hero-pill-row">
+                <span class="hero-pill">Daily Score: {{ daily_score }}/100</span>
+                <span class="hero-pill">Streak: {{ streak_days }} day{% if streak_days != 1 %}s{% endif %}</span>
+                <span class="hero-pill">Water: {{ water_glasses }}/8 glasses</span>
+            </div>
+        </div>
+        <form method="GET" action="{{ url_for('dashboard') }}" class="date-filter">
+            <input type="date" name="date" value="{{ selected_date }}">
+            <button class="btn btn-small" type="submit">Go</button>
+        </form>
+    </div>
+
+    {% if profile %}
+        <p class="muted">Profile: <strong>{{ profile.name }}</strong> | Goal: {{ profile.goal|capitalize }}</p>
+    {% else %}
+        <p class="muted">No profile found. Default targets are shown. <a href="{{ url_for('profile') }}">Create profile</a>.</p>
+    {% endif %}
+</section>
+
+<section class="stats-grid">
+    <article class="metric card">
+        <h3>Calories</h3>
+        <p class="metric-value">{{ totals.calories }} / {{ targets.daily_calories }} kcal</p>
+        {% set calories_pct = ((totals.calories / targets.daily_calories) * 100) if targets.daily_calories else 0 %}
+        <p class="metric-note">{{ calories_pct | round(1) }}% of daily goal</p>
+        <progress max="{{ targets.daily_calories }}" value="{{ totals.calories }}"></progress>
+    </article>
+    <article class="metric card">
+        <h3>Protein</h3>
+        <p class="metric-value">{{ totals.protein }} / {{ targets.daily_protein }} g</p>
+        {% set protein_pct = ((totals.protein / targets.daily_protein) * 100) if targets.daily_protein else 0 %}
+        <p class="metric-note">{{ protein_pct | round(1) }}% target completed</p>
+        <progress max="{{ targets.daily_protein }}" value="{{ totals.protein }}"></progress>
+    </article>
+    <article class="metric card">
+        <h3>Carbs</h3>
+        <p class="metric-value">{{ totals.carbs }} / {{ targets.daily_carbs }} g</p>
+        {% set carbs_pct = ((totals.carbs / targets.daily_carbs) * 100) if targets.daily_carbs else 0 %}
+        <p class="metric-note">{{ carbs_pct | round(1) }}% target completed</p>
+        <progress max="{{ targets.daily_carbs }}" value="{{ totals.carbs }}"></progress>
+    </article>
+    <article class="metric card">
+        <h3>Fat</h3>
+        <p class="metric-value">{{ totals.fat }} / {{ targets.daily_fat }} g</p>
+        {% set fat_pct = ((totals.fat / targets.daily_fat) * 100) if targets.daily_fat else 0 %}
+        <p class="metric-note">{{ fat_pct | round(1) }}% target completed</p>
+        <progress max="{{ targets.daily_fat }}" value="{{ totals.fat }}"></progress>
+    </article>
+    <article class="metric card">
+        <h3>Water</h3>
+        <p class="metric-value">{{ water_glasses }} / 8 glasses</p>
+        <p class="metric-note">Hydration tracker</p>
+        <progress max="8" value="{{ water_glasses }}"></progress>
+    </article>
+</section>
+
+<section class="card two-col">
+    <div>
+        <h3>Health Snapshot</h3>
+        <div class="insight-grid">
+            <div class="insight-box">
+                <p class="insight-label">Daily Score</p>
+                <p class="insight-value">{{ daily_score }} / 100</p>
+            </div>
+            <div class="insight-box">
+                <p class="insight-label">Current Streak</p>
+                <p class="insight-value">{{ streak_days }} day{% if streak_days != 1 %}s{% endif %}</p>
+            </div>
+            <div class="insight-box">
+                <p class="insight-label">BMI</p>
+                <p class="insight-value">{{ bmi if bmi is not none else 'N/A' }}</p>
+            </div>
+        </div>
+    </div>
+    <div>
+        <h3>Water Tracker</h3>
+        <p class="muted">Update hydration for this date.</p>
+        <form method="POST" action="{{ url_for('log_water') }}" class="water-form">
+            <input type="hidden" name="meal_date" value="{{ selected_date }}">
+            <label>Glasses
+                <input type="number" name="glasses" min="0" max="20" step="1" value="{{ water_glasses }}" required>
+            </label>
+            <button class="btn btn-small" type="submit">Save Water</button>
+        </form>
+    </div>
+</section>
+
+<section class="card ai-insight-card">
+    <h3>Decision Insights (CO Integrated)</h3>
+    <div class="insight-grid">
+        <div class="insight-box">
+            <p class="insight-label">CO1 Daily State Gap</p>
+            <p class="insight-value">Calorie gap: {{ co1_state.calorie_gap }}</p>
+            <p class="insight-value">Protein gap: {{ co1_state.protein_gap }}</p>
+        </div>
+        <div class="insight-box">
+            <p class="insight-label">CO4 Utility Policy</p>
+            <p class="insight-value">{{ co4_policy }}</p>
+        </div>
+        <div class="insight-box">
+            <p class="insight-label">CO5 Dehydration Risk</p>
+            <p class="insight-value">{{ (co5_dehydration_risk * 100) | round(1) }}%</p>
+        </div>
+    </div>
+</section>
+
+<section class="card chart-grid">
+    <div class="chart-card">
+        <h3>Macro Split (Today)</h3>
+        <div class="chart-box">
+            <canvas id="macroChart"></canvas>
+        </div>
+    </div>
+    <div class="chart-card">
+        <h3>Calories by Meal Type</h3>
+        <div class="chart-box">
+            <canvas id="mealTypeChart"></canvas>
+        </div>
+    </div>
+    <div class="chart-card">
+        <h3>7-Day Trend</h3>
+        <div class="chart-box">
+            <canvas id="trendChart"></canvas>
+        </div>
+    </div>
+</section>
+
+<section class="card two-col">
+    <div>
+        <h3>Smart Suggestions</h3>
+        <ul class="suggestion-list">
+            {% for rec in recommendations %}
+                <li>{{ rec }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+    <div>
+        <h3>Meals for {{ selected_date }}</h3>
+        <div class="meal-split">
+            {% for meal_name, calories in meal_type_calories.items() %}
+                <span class="meal-chip">{{ meal_name }}: {{ calories }} kcal</span>
+            {% endfor %}
+        </div>
+        {% if entries %}
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Meal</th>
+                            <th>Food</th>
+                            <th>Qty (g)</th>
+                            <th>Calories</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for e in entries %}
+                            <tr>
+                                <td>{{ e.meal_type }}</td>
+                                <td>{{ e.name }}</td>
+                                <td>{{ e.quantity }}</td>
+                                <td>{{ ((e.calories * e.quantity) / 100) | round(1) }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="muted">No meals logged for this date.</p>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const macroCtx = document.getElementById('macroChart');
+    const mealTypeCtx = document.getElementById('mealTypeChart');
+    const trendCtx = document.getElementById('trendChart');
+    const mealTypeData = {{ meal_type_calories | tojson }};
+
+    new Chart(macroCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Protein (g)', 'Carbs (g)', 'Fat (g)'],
+            datasets: [{
+                data: [{{ totals.protein }}, {{ totals.carbs }}, {{ totals.fat }}],
+                backgroundColor: ['#1d4ed8', '#2563eb', '#3b82f6'],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'bottom' }
+            }
+        }
+    });
+
+    new Chart(mealTypeCtx, {
+        type: 'pie',
+        data: {
+            labels: Object.keys(mealTypeData),
+            datasets: [{
+                data: Object.values(mealTypeData),
+                backgroundColor: ['#1e40af', '#1d4ed8', '#2563eb', '#60a5fa'],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'bottom' }
+            }
+        }
+    });
+
+    new Chart(trendCtx, {
+        type: 'line',
+        data: {
+            labels: {{ trend_labels | tojson }},
+            datasets: [
+                {
+                    label: 'Calories',
+                    data: {{ trend_calories | tojson }},
+                    borderColor: '#1d4ed8',
+                    backgroundColor: 'rgba(29, 78, 216, 0.15)',
+                    fill: true,
+                    tension: 0.35
+                },
+                {
+                    label: 'Protein (g)',
+                    data: {{ trend_protein | tojson }},
+                    borderColor: '#1d4ed8',
+                    tension: 0.35
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'bottom' }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    grid: {
+                        color: 'rgba(148, 163, 184, 0.25)'
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

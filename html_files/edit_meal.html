@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Meal | NutriLens{% endblock %}
+
+{% block content %}
+<section class="card form-card">
+    <h2>Edit Meal Entry</h2>
+    <p class="muted">Search quickly and choose from categorized food options.</p>
+
+    <form method="POST" class="grid-form">
+        <label>Date
+            <input type="date" name="meal_date" value="{{ entry.meal_date }}" required>
+        </label>
+
+        <label>Meal Type
+            <select name="meal_type" required>
+                {% for meal in meal_types %}
+                    <option value="{{ meal }}" {% if entry.meal_type == meal %}selected{% endif %}>{{ meal }}</option>
+                {% endfor %}
+            </select>
+        </label>
+
+        <label>Search Food
+            <input type="text" id="foodSearchEdit" placeholder="Type paneer, biryani, dosa, curd...">
+        </label>
+
+        <p class="muted search-meta" id="searchMetaEdit">Showing all foods in neat categories.</p>
+
+        <label>Food Item
+            <select name="food_id" id="editFoodSelect" required>
+                <option value="">Select food</option>
+                {% for category in food_category_order %}
+                    {% if foods_by_category[category] %}
+                        <optgroup label="{{ category }}">
+                            {% for food in foods_by_category[category] %}
+                                <option value="{{ food.id }}" {% if food.id == entry.food_id %}selected{% endif %}>{{ food.label }}</option>
+                            {% endfor %}
+                        </optgroup>
+                    {% endif %}
+                {% endfor %}
+            </select>
+        </label>
+
+        <label>Quantity (grams)
+            <input type="number" name="quantity" min="1" step="1" value="{{ entry.quantity }}" required>
+        </label>
+
+        <button class="btn" type="submit">Update Meal</button>
+    </form>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const editFoods = {{ foods_catalog | tojson }};
+    const editFoodCategories = {{ food_category_order | tojson }};
+
+    function filterEditFoods() {
+        const query = document.getElementById('foodSearchEdit').value.trim().toLowerCase();
+        const select = document.getElementById('editFoodSelect');
+        const selectedValue = select.value;
+        const grouped = {};
+        let matchCount = 0;
+
+        for (const food of editFoods) {
+            if (!query || food.search_text.includes(query)) {
+                if (!grouped[food.category]) {
+                    grouped[food.category] = [];
+                }
+                grouped[food.category].push(food);
+                matchCount += 1;
+            }
+        }
+
+        select.innerHTML = '';
+        const defaultOption = document.createElement('option');
+        defaultOption.value = '';
+        defaultOption.textContent = 'Select food';
+        select.appendChild(defaultOption);
+
+        for (const category of editFoodCategories) {
+            const foods = grouped[category] || [];
+            if (!foods.length) {
+                continue;
+            }
+            const optgroup = document.createElement('optgroup');
+            optgroup.label = category;
+            for (const food of foods) {
+                const option = document.createElement('option');
+                option.value = String(food.id);
+                option.textContent = food.label;
+                optgroup.appendChild(option);
+            }
+            select.appendChild(optgroup);
+        }
+
+        if (selectedValue) {
+            select.value = selectedValue;
+        }
+
+        const meta = document.getElementById('searchMetaEdit');
+        if (!query) {
+            meta.textContent = 'Showing all foods in neat categories.';
+        } else {
+            meta.textContent = `Showing ${matchCount} matching food item(s).`;
+        }
+    }
+
+    document.getElementById('foodSearchEdit').addEventListener('input', filterEditFoods);
+    filterEditFoods();
+</script>
+{% endblock %}

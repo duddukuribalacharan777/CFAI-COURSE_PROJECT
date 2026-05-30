@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}Profile | NutriLens{% endblock %}
+
+{% block content %}
+<section class="card form-card">
+    <h2>Profile Setup</h2>
+    <p class="muted">Set your details to generate personalized daily calorie and macro targets.</p>
+
+    <form method="POST" class="grid-form">
+        <label>Name
+            <input type="text" name="name" required value="{{ profile.name if profile else '' }}">
+        </label>
+
+        <label>Age
+            <input type="number" name="age" min="10" max="90" required value="{{ profile.age if profile else '' }}">
+        </label>
+
+        <label>Gender
+            <select name="gender" required>
+                <option value="male" {% if profile and profile.gender == 'male' %}selected{% endif %}>Male</option>
+                <option value="female" {% if profile and profile.gender == 'female' %}selected{% endif %}>Female</option>
+            </select>
+        </label>
+
+        <label>Weight (kg)
+            <input type="number" name="weight_kg" step="0.1" required value="{{ profile.weight_kg if profile else '' }}">
+        </label>
+
+        <label>Height (cm)
+            <input type="number" name="height_cm" step="0.1" required value="{{ profile.height_cm if profile else '' }}">
+        </label>
+
+        <label>Activity
+            <select name="activity_level" required>
+                {% set act = profile.activity_level if profile else '' %}
+                <option value="sedentary" {% if act == 'sedentary' %}selected{% endif %}>Sedentary</option>
+                <option value="light" {% if act == 'light' %}selected{% endif %}>Lightly Active</option>
+                <option value="moderate" {% if act == 'moderate' %}selected{% endif %}>Moderately Active</option>
+                <option value="active" {% if act == 'active' %}selected{% endif %}>Active</option>
+                <option value="very_active" {% if act == 'very_active' %}selected{% endif %}>Very Active</option>
+            </select>
+        </label>
+
+        <label>Goal
+            {% set goal = profile.goal if profile else '' %}
+            <select name="goal" required>
+                <option value="lose" {% if goal == 'lose' %}selected{% endif %}>Lose Weight</option>
+                <option value="maintain" {% if goal == 'maintain' %}selected{% endif %}>Maintain Weight</option>
+                <option value="gain" {% if goal == 'gain' %}selected{% endif %}>Gain Weight</option>
+            </select>
+        </label>
+
+        <button class="btn" type="submit">Save Profile</button>
+    </form>
+</section>
+{% endblock %}

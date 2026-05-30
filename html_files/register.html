@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}Register | NutriLens{% endblock %}
+
+{% block content %}
+<section class="card form-card auth-card">
+    <h2>Create Account</h2>
+    <p class="muted">Each account has separate profile, meals, and dashboard insights.</p>
+
+    <form method="POST" class="grid-form auth-form">
+        <label>Full Name
+            <input type="text" name="name" required>
+        </label>
+
+        <label>Email
+            <input type="email" name="email" required>
+        </label>
+
+        <label>Password
+            <input type="password" name="password" minlength="6" required>
+        </label>
+
+        <button class="btn" type="submit">Create Account</button>
+    </form>
+
+    <p class="muted">Already registered? <a href="{{ url_for('login') }}">Login here</a></p>
+</section>
+{% endblock %}

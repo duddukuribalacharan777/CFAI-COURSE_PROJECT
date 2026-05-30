@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}Home | NutriLens{% endblock %}
+
+{% block content %}
+<section class="hero card">
+    <div>
+        <p class="eyebrow">Semester Project</p>
+        <h2>Your personal nutrition guide with meaningful daily insights</h2>
+        <p>
+            NutriLens helps users track meals, monitor macros, and receive smart diet suggestions.
+            It is designed to be practical, clean, and impactful for healthy decision-making.
+        </p>
+        <div class="cta-row">
+            {% if g.user %}
+                <a class="btn" href="{{ url_for('profile') }}">Set Up Profile</a>
+                <a class="btn btn-ghost" href="{{ url_for('log_meal') }}">Log First Meal</a>
+            {% else %}
+                <a class="btn" href="{{ url_for('register') }}">Create Account</a>
+                <a class="btn btn-ghost" href="{{ url_for('login') }}">Login</a>
+            {% endif %}
+        </div>
+    </div>
+    <div class="hero-stats">
+        <div class="stat-box">
+            <h3>Balanced</h3>
+            <p>Calories + macros in one dashboard</p>
+        </div>
+        <div class="stat-box">
+            <h3>Practical</h3>
+            <p>Daily meal logging with edit history</p>
+        </div>
+        <div class="stat-box">
+            <h3>Actionable</h3>
+            <p>Smart food swap recommendations</p>
+        </div>
+    </div>
+</section>
+
+<section class="card two-col">
+    <div>
+        <h3>How It Works</h3>
+        <ol>
+            <li>Create your profile and goal.</li>
+            <li>Log meals with quantity in grams.</li>
+            <li>View dashboard progress and weekly trends.</li>
+            <li>Use recommendations to improve meal quality.</li>
+        </ol>
+    </div>
+    <div>
+        <h3>Current Profile Status</h3>
+        {% if not g.user %}
+            <p>Please login or create an account to access your personal dashboard.</p>
+            <a class="btn" href="{{ url_for('register') }}">Get Started</a>
+        {% elif profile %}
+            <p><strong>{{ profile.name }}</strong> is ready.</p>
+            <p>Goal: {{ profile.goal|capitalize }} weight</p>
+            <p>Daily target: {{ profile.daily_calories }} kcal</p>
+            <a class="btn" href="{{ url_for('dashboard') }}">Open Dashboard</a>
+        {% else %}
+            <p>No profile found yet. Create one to personalize your targets.</p>
+            <a class="btn" href="{{ url_for('profile') }}">Create Profile</a>
+        {% endif %}
+    </div>
+</section>
+
+{% if g.user and co_meter %}
+<section class="card co-meter-card">
+    <h3>CO Coverage Meter (Live)</h3>
+    <p class="muted">This score updates automatically based on your actual project usage and data entries.</p>
+
+    <div class="co-meter-overview">
+        <p class="co-overall">Overall Coverage: <strong>{{ co_meter.overall }}%</strong></p>
+        <p class="muted">Meals logged: {{ co_meter.meal_count }} | Unique foods: {{ co_meter.distinct_foods }} | Multi-item meals: {{ co_meter.multi_item_meals }}</p>
+    </div>
+
+    <div class="co-meter-grid">
+        {% for co_name, score in co_meter.per_co.items() %}
+            <article class="co-meter-item">
+                <div class="row-between">
+                    <h4>{{ co_name }}</h4>
+                    <strong>{{ score }}%</strong>
+                </div>
+                <progress max="100" value="{{ score }}"></progress>
+            </article>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+{% endblock %}

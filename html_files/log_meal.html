@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+
+{% block title %}Log Meal | NutriLens{% endblock %}
+
+{% block content %}
+<section class="card form-card">
+    <h2>Log Meal</h2>
+    <p class="muted">Log a real meal by adding multiple items (for example rice + curry + curd + sweet) in one go.</p>
+
+    <form method="POST" class="grid-form meal-form" id="mealForm">
+        <label>Date
+            <input type="date" name="meal_date" value="{{ today }}" required>
+        </label>
+
+        <label>Meal Type
+            <select name="meal_type" required>
+                {% for meal in meal_types %}
+                    <option value="{{ meal }}">{{ meal }}</option>
+                {% endfor %}
+            </select>
+        </label>
+
+        <label>Search Food
+            <input type="text" id="foodSearch" placeholder="Type paneer, biryani, dosa, curd...">
+        </label>
+
+        <p class="muted search-meta" id="searchMeta">Showing all foods in neat categories.</p>
+
+        <div class="meal-items" id="mealItems">
+            <div class="meal-item-row">
+                <label>Food Item
+                    <select name="food_id[]" required>
+                        <option value="">Select food</option>
+                        {% for category in food_category_order %}
+                            {% if foods_by_category[category] %}
+                                <optgroup label="{{ category }}">
+                                    {% for food in foods_by_category[category] %}
+                                        <option value="{{ food.id }}">{{ food.label }}</option>
+                                    {% endfor %}
+                                </optgroup>
+                            {% endif %}
+                        {% endfor %}
+                    </select>
+                </label>
+
+                <label>Quantity (grams)
+                    <input type="number" name="quantity[]" min="1" step="0.5" placeholder="e.g., 150" required>
+                </label>
+
+                <button class="btn btn-small btn-ghost remove-row" type="button" onclick="removeMealRow(this)">Remove</button>
+            </div>
+        </div>
+
+        <button class="btn btn-small btn-ghost" type="button" onclick="addMealRow()">+ Add Another Food</button>
+
+        <button class="btn" type="submit">Save Meal</button>
+    </form>
+
+    <template id="mealItemTemplate">
+        <div class="meal-item-row">
+            <label>Food Item
+                <select name="food_id[]" required>
+                    <option value="">Select food</option>
+                    {% for category in food_category_order %}
+                        {% if foods_by_category[category] %}
+                            <optgroup label="{{ category }}">
+                                {% for food in foods_by_category[category] %}
+                                    <option value="{{ food.id }}">{{ food.label }}</option>
+                                {% endfor %}
+                            </optgroup>
+                        {% endif %}
+                    {% endfor %}
+                </select>
+            </label>
+
+            <label>Quantity (grams)
+                <input type="number" name="quantity[]" min="1" step="0.5" placeholder="e.g., 100" required>
+            </label>
+
+            <button class="btn btn-small btn-ghost remove-row" type="button" onclick="removeMealRow(this)">Remove</button>
+        </div>
+    </template>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const masterFoods = {{ foods_catalog | tojson }};
+    const foodCategories = {{ food_category_order | tojson }};
+
+    function buildFoodOptions(selectElement, query) {
+        const selectedValue = selectElement.value;
+        const normalizedQuery = query.trim().toLowerCase();
+        const grouped = {};
+        const selectedFood = masterFoods.find((food) => String(food.id) === String(selectedValue));
+        let matchCount = 0;
+
+        for (const food of masterFoods) {
+            if (!normalizedQuery || food.search_text.includes(normalizedQuery)) {
+                if (!grouped[food.category]) {
+                    grouped[food.category] = [];
+                }
+                grouped[food.category].push(food);
+                matchCount += 1;
+            }
+        }
+
+        // Keep previously selected value visible even if it does not match current search text.
+        if (selectedFood && !Object.values(grouped).flat().some((food) => food.id === selectedFood.id)) {
+            if (!grouped[selectedFood.category]) {
+                grouped[selectedFood.category] = [];
+            }
+            grouped[selectedFood.category].unshift(selectedFood);
+        }
+
+        selectElement.innerHTML = "";
+        const defaultOption = document.createElement('option');
+        defaultOption.value = '';
+        defaultOption.textContent = 'Select food';
+        selectElement.appendChild(defaultOption);
+
+        for (const category of foodCategories) {
+            const foods = grouped[category] || [];
+            if (!foods.length) {
+                continue;
+            }
+            const optgroup = document.createElement('optgroup');
+            optgroup.label = category;
+            for (const food of foods) {
+                const option = document.createElement('option');
+                option.value = String(food.id);
+                option.textContent = food.label;
+                optgroup.appendChild(option);
+            }
+            selectElement.appendChild(optgroup);
+        }
+
+        if (selectedValue) {
+            selectElement.value = selectedValue;
+        }
+
+        return matchCount;
+    }
+
+    function applyFoodSearch() {
+        const query = document.getElementById('foodSearch').value;
+        const selects = document.querySelectorAll('select[name="food_id[]"]');
+        let shownMatches = 0;
+        selects.forEach((selectElement, index) => {
+            const count = buildFoodOptions(selectElement, query);
+            if (index === 0) {
+                shownMatches = count;
+            }
+        });
+
+        const meta = document.getElementById('searchMeta');
+        if (!query.trim()) {
+            meta.textContent = 'Showing all foods in neat categories.';
+        } else {
+            meta.textContent = `Showing ${shownMatches} matching food item(s).`;
+        }
+    }
+
+    function addMealRow() {
+        const template = document.getElementById('mealItemTemplate');
+        const itemsContainer = document.getElementById('mealItems');
+        itemsContainer.appendChild(template.content.cloneNode(true));
+        applyFoodSearch();
+        updateRemoveButtons();
+    }
+
+    function removeMealRow(button) {
+        const rows = document.querySelectorAll('.meal-item-row');
+        if (rows.length <= 1) {
+            return;
+        }
+        button.closest('.meal-item-row').remove();
+        updateRemoveButtons();
+    }
+
+    function updateRemoveButtons() {
+        const rows = document.querySelectorAll('.meal-item-row');
+        rows.forEach((row) => {
+            const removeButton = row.querySelector('.remove-row');
+            removeButton.disabled = rows.length === 1;
+        });
+    }
+
+    document.getElementById('foodSearch').addEventListener('input', applyFoodSearch);
+    applyFoodSearch();
+    updateRemoveButtons();
+</script>
+{% endblock %}
